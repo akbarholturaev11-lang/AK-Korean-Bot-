@@ -66,13 +66,30 @@ def _status_label(status: str, lang: str) -> str:
     }.get(status, status)
 
 
+def _learning_level_label(level: str | None) -> str:
+    labels = {
+        "beginner": "Beginner",
+        "az0": "Beginner",
+        "hsk1": "TOPIK I-1",
+        "hsk2": "TOPIK I-2",
+        "hsk3": "TOPIK II-3",
+        "hsk4": "TOPIK II-4",
+        "topik1": "TOPIK I-1",
+        "topik2": "TOPIK I-2",
+        "topik3": "TOPIK II-3",
+        "topik4": "TOPIK II-4",
+    }
+    normalized = (level or "").strip().lower()
+    return labels.get(normalized, level or "—")
+
+
 
 def _profile_text(user, lang: str) -> str:
     from html import escape
 
     full_name = escape(str(getattr(user, "full_name", "—") or "—"))
     language = escape(str(getattr(user, "language", "—") or "—"))
-    level = escape(str(getattr(user, "level", "—") or "—"))
+    level = escape(_learning_level_label(getattr(user, "level", None)))
     status_raw = str(getattr(user, "status", "—") or "—")
     learning_mode = escape(str(getattr(user, "learning_mode", "—") or "—"))
 
@@ -220,21 +237,18 @@ def profile_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
             "subscription": "💎 Обуна",
             "language": "🌐 Забон",
             "level": "📊 Дараҷа",
-            "course": "📚 Курс",
             "qa": "💬 Саволу ҷавоб",
         },
         "uz": {
             "subscription": "💎 Obuna",
             "language": "🌐 Til",
             "level": "📊 Daraja",
-            "course": "📚 Kurs",
             "qa": "💬 Savol-javob",
         },
         "ru": {
             "subscription": "💎 Подписка",
             "language": "🌐 Язык",
             "level": "📊 Уровень",
-            "course": "📚 Курс",
             "qa": "💬 Вопрос-ответ",
         },
     }
@@ -247,7 +261,6 @@ def profile_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(text=l["level"], callback_data="profile_menu:level"),
-                InlineKeyboardButton(text=l["course"], callback_data="profile_menu:course"),
             ],
             [
                 InlineKeyboardButton(text=l["qa"], callback_data="profile_menu:qa"),
@@ -290,6 +303,24 @@ async def subscription_command_handler(message: Message, state: FSMContext, sess
         reply_markup=payment_method_keyboard(lang),
         parse_mode="HTML",
     )
+
+
+@router.message(Command("qa"))
+async def qa_command_handler(message: Message, state: FSMContext, session):
+    from app.bot.keyboards.main_menu import main_menu_keyboard
+
+    user = await UserRepository(session).get_by_telegram_id(message.from_user.id)
+    lang = _lang(user)
+    if not user:
+        await message.answer(t("user_not_found", lang))
+        return
+
+    user.learning_mode = "qa"
+    user.voice_mode = "none"
+    await state.update_data(pending_voice_transcript=None, pending_voice_message_id=None)
+    await session.commit()
+
+    await message.answer(t("send_first_message", lang), reply_markup=main_menu_keyboard(lang))
 
 
 
@@ -382,7 +413,7 @@ async def command_level_callback_handler(callback: CallbackQuery, session):
     except Exception:
         pass
 
-    level_label = level.upper() if level.startswith("hsk") else level
+    level_label = _learning_level_label(level)
 
     if lang == "tj":
         msg = f"✅ Дараҷа нав шуд: {level_label}"
@@ -565,14 +596,11 @@ async def profile_menu_level(callback: CallbackQuery, state: FSMContext, session
 
 @router.callback_query(F.data == "profile_menu:course")
 async def profile_menu_course(callback: CallbackQuery, state: FSMContext, session):
-    from app.bot.handlers.course import run_course_entry_flow
+    user = await UserRepository(session).get_by_telegram_id(callback.from_user.id)
+    lang = user.language if user and user.language else "ru"
     await state.update_data(pending_voice_transcript=None, pending_voice_message_id=None)
     await callback.answer()
-    await run_course_entry_flow(
-        session=session,
-        telegram_id=callback.from_user.id,
-        respond=callback.message.answer,
-    )
+    await callback.message.answer(t("course_disabled_message", lang))
 
 @router.callback_query(F.data == "profile_menu:qa")
 async def profile_menu_qa(callback: CallbackQuery, state: FSMContext, session):
@@ -587,5 +615,6 @@ async def profile_menu_qa(callback: CallbackQuery, state: FSMContext, session):
     await state.update_data(pending_voice_transcript=None, pending_voice_message_id=None)
     await session.commit()
     lang = user.language if user.language else "ru"
+    from app.bot.keyboards.main_menu import main_menu_keyboard
     await callback.answer()
-    await callback.message.answer(t("send_first_message", lang))
+    await callback.message.answer(t("send_first_message", lang), reply_markup=main_menu_keyboard(lang))

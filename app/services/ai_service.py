@@ -191,9 +191,9 @@ class AIService:
         primary_lang = lang_labels.get(user_language, "Russian")
         prompt = (
             "Transcribe this Telegram voice message. Do not translate it. "
-            f"The user's interface language is {primary_lang}, and their Chinese level is {user_level}. "
-            "The audio is likely in the user's interface language or Chinese. "
-            "Preserve Chinese characters, pinyin, names, numbers, and short mixed-language phrases carefully. "
+            f"The user's interface language is {primary_lang}, and their Korean level code is {user_level}. "
+            "The audio is likely in the user's interface language or Korean. "
+            "Preserve Korean Hangul, romanization, names, numbers, and short mixed-language phrases carefully. "
             "If speech is unclear, transcribe only what you can hear."
         )
 
@@ -242,18 +242,23 @@ class AIService:
         }
         target_lang = lang_labels.get(user_language, "Russian")
         model = "gpt-4o-mini"
-        has_chinese = any("\u4e00" <= char <= "\u9fff" for char in transcript)
+        has_korean = any(
+            "\uac00" <= char <= "\ud7af"
+            or "\u1100" <= char <= "\u11ff"
+            or "\u3130" <= char <= "\u318f"
+            for char in transcript
+        )
         direction = (
-            f"The latest transcript contains Chinese. Translate only the latest transcript into {target_lang}."
-            if has_chinese
-            else "The latest transcript is not Chinese. Interpret only the latest transcript into natural Simplified Chinese."
+            f"The latest transcript contains Korean. Translate only the latest transcript into {target_lang}."
+            if has_korean
+            else "The latest transcript is not Korean. Interpret only the latest transcript into natural Korean."
         )
 
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "You are a context-aware Chinese conversation interpreter for real-life dialogue. "
+                    "You are a context-aware Korean conversation interpreter for real-life dialogue. "
                     f"The user's interface language is {target_lang}. "
                     f"{direction} "
                     "Use recent context only to resolve pronouns, tone, missing objects, and situation. "

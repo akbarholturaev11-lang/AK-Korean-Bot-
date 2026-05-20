@@ -20,6 +20,7 @@ from app.bot.fsm.admin_broadcast import BroadcastStates
 from app.bot.fsm.admin_discount import DiscountStates
 from app.bot.fsm.admin_management import AdminPriceStates, AdminRequiredChannelStates
 from app.bot.fsm.admin_portfolio import AdminPortfolioStates
+from app.config import COURSE_MODE_ENABLED
 from app.bot.utils.response_effect import ResponseEffect
 from app.bot.handlers.course import (
     get_course_keyboard_for_step,
@@ -589,6 +590,11 @@ async def handle_voice_message(message: Message, state: FSMContext, session):
     )
     await session.commit()
 
+    if user.learning_mode == "course" and not COURSE_MODE_ENABLED:
+        user.learning_mode = "qa"
+        user.voice_mode = "none"
+        await session.commit()
+
     if user.learning_mode == "course":
         await _process_course_voice_transcript(
             message=message,
@@ -746,7 +752,7 @@ async def handle_text_message(message: Message, state: FSMContext, session):
         if is_cancel:
             return
 
-    if user:
+    if user and COURSE_MODE_ENABLED:
         reminder_engine = CourseEngineService(session)
         reminder_progress = await reminder_engine.progress_repo.get_by_user_id(user.id)
         if reminder_progress and reminder_progress.waiting_for == "reminder_setup":
@@ -782,6 +788,15 @@ async def handle_text_message(message: Message, state: FSMContext, session):
                 reply_markup=course_reminder_timezone_keyboard(),
             )
             return
+
+    if user and user.learning_mode == "course" and not COURSE_MODE_ENABLED:
+        user.learning_mode = "qa"
+        user.voice_mode = "none"
+        await session.commit()
+        await message.answer(
+            t("course_disabled_message", user_lang),
+            reply_markup=main_menu_keyboard(user_lang),
+        )
 
     if user and user.learning_mode == "course":
         engine = CourseEngineService(session)
@@ -1120,6 +1135,7 @@ async def handle_text_message(message: Message, state: FSMContext, session):
     refreshed_user = await user_repo.get_by_telegram_id(message.from_user.id)
     if (
         refreshed_user
+        and COURSE_MODE_ENABLED
         and not refreshed_user.course_promo_sent
         and refreshed_user.questions_used >= 3
         and refreshed_user.learning_mode == "qa"
@@ -1145,6 +1161,12 @@ async def handle_text_message(message: Message, state: FSMContext, session):
 @router.callback_query(F.data == "course_promo:start")
 async def handle_course_promo_start(callback: CallbackQuery, state: FSMContext, session):
     await state.update_data(pending_voice_transcript=None, pending_voice_message_id=None)
+    if not COURSE_MODE_ENABLED:
+        user = await UserRepository(session).get_by_telegram_id(callback.from_user.id)
+        lang = user.language if user and user.language else "ru"
+        await callback.answer()
+        await callback.message.answer(t("course_disabled_message", lang))
+        return
     await callback.answer()
     await run_course_entry_flow(
         session=session,

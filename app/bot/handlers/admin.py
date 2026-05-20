@@ -358,7 +358,7 @@ async def _fill_channel_invite_link(message: Message, chat_id: str, invite_link:
     if invite_link:
         return invite_link
     try:
-        link = await message.bot.create_chat_invite_link(chat_id=chat_id, name="HSK AI required subscription")
+        link = await message.bot.create_chat_invite_link(chat_id=chat_id, name="AK Korean Bot required subscription")
         return link.invite_link
     except Exception:
         return None
@@ -1199,8 +1199,15 @@ async def admin_stats_callback(callback: CallbackQuery, session):
     avg_lessons = round(course_lessons_sum / course_with_lessons, 1) if course_with_lessons > 0 else 0
 
     level_order = ["beginner", "hsk1", "hsk2", "hsk3", "hsk4"]
+    level_labels = {
+        "beginner": "BEGINNER",
+        "hsk1": "TOPIK I-1",
+        "hsk2": "TOPIK I-2",
+        "hsk3": "TOPIK II-3",
+        "hsk4": "TOPIK II-4",
+    }
     level_str   = "  " + "   ".join(
-        f"{l.upper()}: {level_counts.get(l, 0)}" for l in level_order
+        f"{level_labels.get(l, l.upper())}: {level_counts.get(l, 0)}" for l in level_order
     )
     lang_str = "  " + " | ".join(f"{k}: {v}" for k, v in sorted(lang_counts.items()))
     now_str  = now.strftime("%d.%m.%Y %H:%M UTC")
@@ -1412,7 +1419,7 @@ async def admin_upload_audio_handler(message: Message, session):
             "<code>hsk1 1 vocab</code> — 1-dars so'zlar\n"
             "<code>hsk1 1 dialogue_1</code> — 1-dars 1-dialog\n"
             "<code>hsk1 1 dialogue_2</code> — 1-dars 2-dialog\n"
-            "<code>hsk2 3 dialogue_1</code> — HSK2 3-dars 1-dialog",
+            "<code>hsk2 3 dialogue_1</code> — TOPIK I-2 3-dars 1-dialog",
             parse_mode="HTML",
         )
         return

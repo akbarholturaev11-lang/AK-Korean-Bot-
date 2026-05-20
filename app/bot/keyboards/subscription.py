@@ -78,10 +78,10 @@ def payment_method_keyboard(lang: str):
             InlineKeyboardButton(text="💳 VISA card", callback_data="payment:visa"),
         ],
         [
-            InlineKeyboardButton(text="🇨🇳 Alipay", callback_data="payment:alipay"),
+            InlineKeyboardButton(text="Alipay", callback_data="payment:alipay"),
         ],
         [
-            InlineKeyboardButton(text="🇨🇳 WeChat Pay", callback_data="payment:wechat"),
+            InlineKeyboardButton(text="WeChat Pay", callback_data="payment:wechat"),
         ],
         [
             InlineKeyboardButton(text=t("payment_back", lang), callback_data="payment:back"),
@@ -96,8 +96,8 @@ def discount_payment_method_keyboard(
 ):
     labels = {
         "visa": "💳 VISA card",
-        "alipay": "🇨🇳 Alipay",
-        "wechat": "🇨🇳 WeChat Pay",
+        "alipay": "Alipay",
+        "wechat": "WeChat Pay",
     }
     methods = list(methods or ("visa", "alipay", "wechat"))
     rows = []
@@ -169,8 +169,8 @@ def admin_discount_plan_keyboard(
 def feedback_discount_payment_method_keyboard(feedback_id: int, lang: str):
     labels = {
         "visa": "💳 VISA card",
-        "alipay": "🇨🇳 Alipay",
-        "wechat": "🇨🇳 WeChat Pay",
+        "alipay": "Alipay",
+        "wechat": "WeChat Pay",
     }
     return InlineKeyboardMarkup(inline_keyboard=[
         [

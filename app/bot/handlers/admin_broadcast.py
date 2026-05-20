@@ -42,7 +42,7 @@ def _panel_text(
             "expired": "Tugagan",
             "blocked": "Blok",
         },
-        "level": {"beginner": "Boshlang'ich", "hsk1": "HSK1", "hsk2": "HSK2", "hsk3": "HSK3", "hsk4": "HSK4"},
+        "level": {"beginner": "Boshlang'ich", "hsk1": "TOPIK I-1", "hsk2": "TOPIK I-2", "hsk3": "TOPIK II-3", "hsk4": "TOPIK II-4"},
         "mode": {"qa": "Savol-javob", "course": "Kurs"},
         "payment_status": {"none": "Yo'q", "pending": "Kutilmoqda", "approved": "Tasdiqlangan", "rejected": "Rad etilgan"},
         "payment_method": {"visa": "Visa", "alipay": "Alipay", "wechat": "WeChat"},

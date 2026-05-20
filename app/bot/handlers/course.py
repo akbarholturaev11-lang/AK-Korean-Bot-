@@ -48,14 +48,8 @@ async def _block_if_course_disabled(callback, session):
         except:
             pass
 
-        msg_map = {
-            "uz": "🚧 Kurs rejimi hozircha ishlab chiqilmoqda. Tez orada mavjud bo‘ladi.",
-            "ru": "🚧 Режим курса сейчас в разработке. Скоро будет доступен.",
-            "tj": "🚧 Реҷаи курс ҳоло дар навсози аст. Ба зудӣ дастрас мешавад.",
-        }
-
         await callback.answer()
-        await callback.message.answer(msg_map.get(lang, msg_map["ru"]))
+        await callback.message.answer(t("course_disabled_message", lang))
         return True
     return False
 
@@ -370,6 +364,17 @@ async def run_course_entry_flow(
     respond,
     show_menu: bool = True,
 ):
+    if not COURSE_MODE_ENABLED:
+        lang = "ru"
+        try:
+            user = await UserRepository(session).get_by_telegram_id(telegram_id)
+            if user and user.language:
+                lang = user.language
+        except Exception:
+            pass
+        await respond(t("course_disabled_message", lang))
+        return
+
     user_repo = UserRepository(session)
     engine = CourseEngineService(session)
 
@@ -511,13 +516,7 @@ async def course_command_handler(message: Message, state: FSMContext, session):
         except:
             pass
 
-        msg_map = {
-            "uz": "🚧 Kurs rejimi hozircha ishlab chiqilmoqda. Tez orada mavjud bo‘ladi.",
-            "ru": "🚧 Режим курса сейчас в разработке. Скоро будет доступен.",
-            "tj": "🚧 Реҷаи курс ҳоло дар таҳия аст. Ба зудӣ дастрас мешавад.",
-        }
-
-        await message.answer(msg_map.get(lang, msg_map["ru"]))
+        await message.answer(t("course_disabled_message", lang))
         return
 
     await run_course_entry_flow(
